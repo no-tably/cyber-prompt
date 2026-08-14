@@ -105,8 +105,11 @@ _cyber_set_glyphs() {
         _CG_ARROW="<"
         _CG_MARK="#";  _CG_BRANCH="*";  _CG_DIRTY="!"
         _CG_CAP="-"
-        _CG_SEP=":";      _CG_SEP_ERR="!"
-        _CG_PULSE=">";    _CG_PULSE_W=1
+        # Separator and pulse must stay distinguishable from each other: the
+        # failure line reads "-| !" against "-: >" for success. Using "!" for
+        # both made the two halves of the circuit indistinguishable.
+        _CG_SEP=":";       _CG_SEP_ERR="|"
+        _CG_PULSE=">";     _CG_PULSE_W=1
         _CG_PULSE_ERR="!"; _CG_PULSE_ERR_W=1
         _CG_CLOCK="";     _CG_CLOCK_W=0
         _CG_VBAR="|"

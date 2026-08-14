@@ -384,13 +384,40 @@ def test_wire_alignment():
                       ok, detail + "\n" + "\n".join(f"|{l}" for l in rows))
 
 
+def test_circuit_glyphs_distinct():
+    """The separator and the pulse must not be the same character.
+
+    They are the two halves of the circuit tail and carry different meanings,
+    so rendering both as "!" in the ASCII failure state made the line
+    unreadable. Checked in both glyph sets and both exit states.
+    """
+    print("\n[glyphs] separator and pulse are distinguishable")
+    for loc, label in (("C.utf8", "unicode"), ("C", "ascii")):
+        for fail, state in ((False, "success"), (True, "failure")):
+            cmds = boot() + (["false\n"] if fail else [])
+            s = render(80, cmds, locale=loc)
+            show(f"{label} {state}", s)
+            rows = [l for l in prompt_block(s) if l.strip()]
+            rows = [l for l in rows if MARK not in l and l.strip() != "false"]
+            if not rows:
+                check(f"{label} {state}: prompt rendered", False, "no rows")
+                continue
+            # Core line tail is "<cap><sep> <pulse>" with the trailing space
+            # stripped, so the separator and pulse sit 2 apart at the end.
+            tail = rows[-1][-3:]
+            sep, pulse = tail[0], tail[2]
+            check(f"{label} {state}: sep {sep!r} != pulse {pulse!r}",
+                  sep != pulse, f"tail={tail!r}  line={rows[-1]!r}")
+
+
 def main():
     for fn in (test_fits_width, test_fits_width_after_failure,
                test_no_overwrite, test_bar_shares_header_line,
                test_bar_survives_scroll, test_c_locale_is_ascii,
                test_c_locale_no_overwrite, test_clock_present, test_deep_path,
                test_resize_relayout, test_single_line_layout,
-               test_hostile_directory_name, test_wire_alignment):
+               test_hostile_directory_name, test_wire_alignment,
+               test_circuit_glyphs_distinct):
         fn()
     print("\n" + "=" * 60)
     print(f"passed: {passes}   failed: {len(failures)}")

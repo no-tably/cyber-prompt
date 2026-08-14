@@ -35,8 +35,16 @@ source ~/.bashrc
 
 The install script will:
 1. Create `~/.config/cyber-prompt/`
-2. Symlink `cyber_prompt.sh` into that directory
-3. Append a `source` block to your `~/.bashrc`
+2. Symlink `cyber_prompt.sh` into that directory (an existing regular file is
+   moved aside to `.bak` first)
+3. Set `export LANG=<a UTF-8 locale>` in `~/.bashrc` **if** the shell is not
+   already using one — see [Locale and glyphs](#locale-and-glyphs)
+4. Append a `source` block to your `~/.bashrc`
+
+Every step is idempotent and skips itself if already done, so re-running the
+installer to pick up changes is safe. It will not overwrite a `LANG` you set
+yourself, and it backs `~/.bashrc` up to `~/.bashrc.cyber-prompt.bak` before
+editing it.
 
 ---
 
@@ -63,10 +71,10 @@ Long paths are compressed to single-character directory prefixes, keeping the pr
 ### Git module
 Detects git repos and shows the current branch. The icon changes when there are uncommitted changes.
 
-| State | Icon |
-|-------|------|
-| Clean | `⎇` |
-| Dirty | `✘` |
+| State | Icon | ASCII |
+|-------|------|-------|
+| Clean | `⎇` | `*` |
+| Dirty | `✘` | `!` |
 
 ### Environment toolchain detection
 Detects the active development environment and shows it inline. Detection priority:
@@ -84,10 +92,13 @@ Detects the active development environment and shows it inline. Detection priori
 ### Exit code indicator
 When the last command exits with a non-zero code, the prompt circuit switches to red — the joint, tether, separator, and pulse all change color.
 
-| State   | Pulse | Color |
-|---------|-------|-------|
-| Success | `⌁`   | Cyan  |
-| Failure | `⚡`   | Red   |
+| State   | Separator | Pulse | ASCII   | Color |
+|---------|-----------|-------|---------|-------|
+| Success | `⁝`       | `⌁`   | `: >`   | Cyan  |
+| Failure | `❘`       | `⚡`   | `\| !`  | Red   |
+
+The separator and the pulse are always different characters, in both glyph
+sets — they are the two halves of the circuit tail and mean different things.
 
 ### Right bar indicators
 The right-aligned bar shows live status indicators alongside the clock. Each appears only when relevant:
@@ -162,14 +173,24 @@ So the prompt detects the locale and switches to an ASCII glyph set where one
 byte really is one column:
 
 ```
-+--# [ ! main ]                                 [ 10:21 ]
-  +-@<[ ian@host ]-{ ~/w/p/cyber-prompt }--: >
++--# [ * main ]                                      [ 10:21 ]
++-#<[ ian ]-{ ~/w/p/cyber-prompt }--: >
 ```
 
-If you see the ASCII form and would rather have the glyphs, give bash a UTF-8
-locale — `export LANG=C.utf8` (or `en_US.UTF-8`) in `~/.bashrc`, above the line
-that sources this script. `install.sh` checks for this and tells you which
-locales are available.
+and after a failed command, where `:` becomes `|` and `>` becomes `!`:
+
+```
++--# [ * main ]                                      [ 10:21 ]
++-#<[ ian ]-{ ~/w/p/cyber-prompt }--| !
+```
+
+`install.sh` sets `export LANG=<a UTF-8 locale>` in `~/.bashrc` when it finds
+the shell isn't using one, preferring `C.utf8` — the conservative choice, since
+it keeps C collation semantics and changes only the encoding. It leaves an
+existing `LANG` of your own alone, and won't add a second copy on re-runs.
+
+bash calls `setlocale()` when `LANG` is assigned, so exporting it from
+`~/.bashrc` does take effect for the prompts drawn afterwards.
 
 `CYBER_GLYPHS` forces the choice. Note that `unicode` in a non-UTF-8 locale
 reintroduces exactly the corruption described above — it exists for terminals

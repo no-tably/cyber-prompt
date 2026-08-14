@@ -72,7 +72,19 @@ you are looking at.
 - **Outside a UTF-8 locale, emit ASCII only.** bash measures the prompt in
   bytes there, so a 3-byte box-drawing character counts as 3 columns while the
   terminal draws 1. This cannot be corrected by arithmetic in this script —
-  the wrong counter is readline's. Hence the ASCII glyph set.
+  the wrong counter is readline's. Hence the ASCII glyph set. `install.sh`
+  also offers a UTF-8 `LANG`, which is the better outcome; bash calls
+  `setlocale()` on assignment, so setting it from `.bashrc` really does work.
+- **Every ASCII glyph must be distinct from the one beside it,** and free of
+  shell metacharacters. The prompt is expanded as if double-quoted, so a
+  backtick corner produced `bad substitution` on every render; and using `!`
+  for both the failure separator and the failure pulse rendered `--! !`,
+  where the two halves of the circuit could not be told apart.
+- **install.sh must stay idempotent.** It edits `~/.bashrc`. Every step
+  guards itself, the `LANG` line carries a marker comment so re-runs cannot
+  add a second one, an existing `LANG` of the user's is left alone, and the
+  file is backed up before any edit. Test changes against a fake `$HOME`
+  before running them against a real one.
 - **User text is hostile.** bash expands the finished prompt as if it were
   double-quoted, so a directory or branch containing `` ` `` or `$` would be
   executed or expanded on every redraw. Anything interpolated into `PS1` goes
