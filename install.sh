@@ -43,6 +43,33 @@ else
     printf '%s\n' "$BASHRC_BLOCK" >> "$BASHRC"
 fi
 
+# ── 4. Locale check ────────────────────────────────────────────────────────────
+# Outside a UTF-8 locale bash measures the prompt in bytes rather than columns,
+# so the box-drawing characters and emoji would make readline miscount the line
+# and overwrite itself. The prompt detects this and falls back to ASCII, but the
+# real fix is a UTF-8 locale, so point it out.
+CHARMAP=$(locale charmap 2>/dev/null || true)
+case "$CHARMAP" in
+    *[Uu][Tt][Ff]*) ;;
+    *)
+        echo ""
+        echo "  Note: this shell is not using a UTF-8 locale (charmap: ${CHARMAP:-unknown})."
+        echo "  cyber-prompt will render in ASCII, because bash measures a prompt in"
+        echo "  bytes outside UTF-8 and the box-drawing glyphs would corrupt the line."
+        echo ""
+        SUGGEST=$(locale -a 2>/dev/null | grep -iE 'utf-?8' | head -n1)
+        if [ -n "$SUGGEST" ]; then
+            echo "  For the full glyph prompt, add this to ~/.bashrc above the source line:"
+            echo ""
+            echo "      export LANG=$SUGGEST"
+            echo ""
+        else
+            echo "  No UTF-8 locale is installed; ASCII mode is the correct choice here."
+            echo ""
+        fi
+        ;;
+esac
+
 echo ""
 echo "  Done. Reload your shell or run:  source ~/.bashrc"
 echo ""
