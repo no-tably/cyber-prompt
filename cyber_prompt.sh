@@ -598,10 +598,11 @@ build_cyber_prompt() {
 
     # ── Final Assembly ───────────────────────────────────────────────────
     # The bar rides on the first header line when there is one, so it costs no
-    # extra row. With no header, it is drawn to the right of the core line and
-    # a carriage return (not a newline) brings the cursor back to column 0 for
-    # the prompt proper — no newline means no scroll, and no scroll means the
-    # bar cannot be left behind on a row of its own.
+    # extra row. With no header, it is printed to the right of the core line
+    # before the prompt is drawn, and a carriage return (not a newline) brings
+    # the cursor back to column 0 for the prompt proper — no newline means no
+    # scroll, and no scroll means the bar cannot be left behind on a row of
+    # its own.
     local PS_LINES=""
 
     if [[ -n "$GIT_TEXT" ]]; then
@@ -634,10 +635,17 @@ build_cyber_prompt() {
         if [[ -n "$_CB_TEXT" ]]; then
             local pad=$(( COLS - _CB_W ))
             (( pad < 0 )) && pad=0
-            # Bar first, then \r; everything is inside \[...\] so readline
-            # treats it as zero width and keeps its column arithmetic honest.
+            # Bar first, then \r, written straight to the terminal here rather
+            # than carried in PS1. readline 8.3 (bash 5.3) repaints the whole
+            # prompt after every keystroke; with the padded bar inside PS1's
+            # \[...\], each repaint sprayed that padding from column 0 over the
+            # input, which stayed blank until it grew past the bar. Printed
+            # once here, it is drawn before readline starts and never again.
+            # ${@P} gives the bar the same expansion PS1 would (\D{} clock,
+            # escaped user text). stderr, because that is where readline draws.
             printf -v _gap '%*s' "$pad" ''
-            PS1="\[${_gap}${_CB_TEXT}\r\]${CORE}"
+            printf '%s%s\r' "$_gap" "${_CB_TEXT@P}" >&2
+            PS1="${CORE}"
         else
             PS1="${CORE}"
         fi

@@ -285,6 +285,31 @@ def test_single_line_layout():
                   got == n, "\n".join(f"|{l}" for l in s2.lines()))
 
 
+def test_keystrokes_visible_single_line():
+    """Input typed one key at a time must stay visible in the one-line layout.
+
+    readline 8.3 (bash 5.3) repaints the whole prompt line after each
+    keystroke. When the bar's padding lived inside PS1's \\[...\\], every
+    repaint wrote that padding from column 0, blanking the typed text until it
+    grew past the bar. A burst of input hides this (readline batches the
+    redraw), so the keys must be sent individually with pauses between them.
+    """
+    print("\n[layout] keystrokes stay visible in the single-line layout")
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        plain = os.path.join(tmp, "plain")
+        os.mkdir(plain)
+        word = "qwzv"
+        for w in (60, 80, 120):
+            keys = []
+            for ch in word:
+                keys += [ch, 0.15]
+            s = render(w, boot() + keys, cwd=plain)
+            block = "\n".join(prompt_block(s))
+            check(f"width {w}: typed {word!r} visible on screen",
+                  word in block, "\n".join(f"|{l}" for l in s.lines()))
+
+
 def test_hostile_directory_name():
     """A directory name must never be expanded or executed by the prompt.
 
@@ -416,6 +441,7 @@ def main():
                test_bar_survives_scroll, test_c_locale_is_ascii,
                test_c_locale_no_overwrite, test_clock_present, test_deep_path,
                test_resize_relayout, test_single_line_layout,
+               test_keystrokes_visible_single_line,
                test_hostile_directory_name, test_wire_alignment,
                test_circuit_glyphs_distinct):
         fn()
